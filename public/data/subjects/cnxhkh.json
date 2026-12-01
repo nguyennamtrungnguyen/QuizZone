@@ -1,18 +1,18 @@
 [
   {
     "id": 1,
-    "question": "Ở Phương đông, dân tộc được hình thành trên cơ sở nào?",
+    "question": "Học thuyết về hình thái kinh tế - xã hội do C. Mác và Ph. Ăngghen khởi xướng, được V.I. Lênin kế thừa, phát triển và hiện thực hóa ở quốc gia nào?",
     "options": {
-      "A": "Một nền văn hóa, một tâm lý dân tộc đã phát triển tương đối chín muồi và một cộng đồng kinh tế đã đạt tới một mức độ nhất định",
-      "B": "Là quá trình phát triển lâu dài của xã hội loài người, trải qua các hình thức cộng đồng từ thấp đến cao, bao gồm: thị tộc, bộ lạc, bộ tộc, dân tộc",
-      "C": "Hình thành trên cơ sở một nền văn hóa, một tâm lý dân tộc đã phát triển tương đối chín muồi",
-      "D": "Hình thành trên cơ sở một nền văn hóa, một tâm lý dân tộc đã phát triển tương đối chín muồi và một cộng đồng kinh tế tuy đã đạt tới một mức độ nhất định song nhìn chung còn kém phát triển và ở trạng thái phân tán"
+      "A": "Việt Nam",
+      "B": "Trung Quốc",
+      "C": "Nga - Xô Viết",
+      "D": "Triều Tiên"
     },
-    "answer": "D"
+    "answer": "C"
   },
   {
     "id": 2,
-    "question": "Hiện nay lực lượng chủ yếu của tiến trình lịch sử quá độ từ chủ nghĩa tư bản lên chủ nghĩa xã hội là:",
+    "question": "Theo chủ nghĩa Mác - Lênin, tiền đề vật chất quan trọng nhất của cách mạng xã hội chủ nghĩa là",
     "options": {
       "A": "Công nhân các nước xã hội chủ nghĩa.",
       "B": "Liên minh công nông.",
@@ -31,7 +31,7 @@
       "D": "Diễn ra."
     },
     "answer": "C",
-    "explanation":""
+    "explanation": ""
   },
   {
     "id": 4,
