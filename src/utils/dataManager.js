@@ -1,9 +1,6 @@
 import { db } from "../services/firebase";
 import {
-  collection,
   doc,
-  getDocs,
-  getDoc,
   setDoc,
   deleteDoc,
 } from "firebase/firestore";
@@ -13,62 +10,96 @@ const STORAGE_KEYS = {
   QUESTIONS_PREFIX: "quiz_questions_",
 };
 
+// ========== KHỞI TẠO: ĐỌC FILE JSON TĨNH ĐÈ LẠI LOCALSTORAGE MỖI LẦN CHẠY ==========
+
+let bootSyncPromise = null;
+
+export function syncStaticFilesToLocalStorage() {
+  bootSyncPromise = (async () => {
+    try {
+      const res = await fetch("/data/subjects.json", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`Không thể đọc /data/subjects.json (${res.status})`);
+      }
+
+      const subjects = await res.json();
+
+      // Xóa các key câu hỏi cũ trong localStorage để tránh sót môn rác từ phiên trước
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(STORAGE_KEYS.QUESTIONS_PREFIX)) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+      // Ghi đè danh sách môn học từ subjects.json vào localStorage
+      localStorage.setItem(STORAGE_KEYS.SUBJECTS, JSON.stringify(subjects));
+
+      // Nạp song song tất cả file câu hỏi JSON và ghi đè vào localStorage
+      await Promise.all(
+        subjects.map(async (sub) => {
+          const questionFile = sub.questionFile || `/data/subjects/${sub.id}.json`;
+          try {
+            const qRes = await fetch(questionFile, { cache: "no-store" });
+            if (qRes.ok) {
+              const qData = await qRes.json();
+              localStorage.setItem(
+                STORAGE_KEYS.QUESTIONS_PREFIX + sub.id,
+                JSON.stringify(qData),
+              );
+            } else {
+              localStorage.setItem(
+                STORAGE_KEYS.QUESTIONS_PREFIX + sub.id,
+                JSON.stringify([]),
+              );
+            }
+          } catch (err) {
+            console.warn(`Không thể nạp file câu hỏi cho môn ${sub.id}:`, err);
+            localStorage.setItem(
+              STORAGE_KEYS.QUESTIONS_PREFIX + sub.id,
+              JSON.stringify([]),
+            );
+          }
+        }),
+      );
+    } catch (err) {
+      console.error("Lỗi khi đồng bộ dữ liệu từ file JSON tĩnh:", err);
+    }
+  })();
+
+  return bootSyncPromise;
+}
+
+function ensureStaticSynced() {
+  if (!bootSyncPromise) {
+    return syncStaticFilesToLocalStorage();
+  }
+  return bootSyncPromise;
+}
+
+// Tự động chạy ngay khi ứng dụng khởi động
+if (typeof window !== "undefined") {
+  syncStaticFilesToLocalStorage();
+}
+
 // ========== SUBJECTS ==========
 
 export async function getSubjects() {
-  // 1. Ưu tiên đồng bộ từ Firestore
-  if (db) {
-    try {
-      const snap = await getDocs(collection(db, "subjects"));
-      if (!snap.empty) {
-        const subjects = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        localStorage.setItem(STORAGE_KEYS.SUBJECTS, JSON.stringify(subjects));
-        return subjects;
-      }
+  await ensureStaticSynced();
 
-      // Nếu Firestore trống (lần đầu tạo), tự động nạp dữ liệu mặc định từ subjects.json lên Firestore
-      const res = await fetch("/data/subjects.json");
-      const defaultSubjects = await res.json();
-      for (const sub of defaultSubjects) {
-        await setDoc(doc(db, "subjects", sub.id), sub);
-        // Nạp luôn câu hỏi của môn này nếu có
-        if (sub.questionFile) {
-          try {
-            const qRes = await fetch(sub.questionFile);
-            const qData = await qRes.json();
-            await setDoc(doc(db, "quiz_data", sub.id), { questions: qData });
-            localStorage.setItem(
-              STORAGE_KEYS.QUESTIONS_PREFIX + sub.id,
-              JSON.stringify(qData),
-            );
-          } catch (e) {
-            console.warn(`Không thể nạp trước câu hỏi cho ${sub.id}:`, e);
-          }
-        }
-      }
-      localStorage.setItem(
-        STORAGE_KEYS.SUBJECTS,
-        JSON.stringify(defaultSubjects),
-      );
-      return defaultSubjects;
-    } catch (err) {
-      console.error("Lỗi khi tải môn học từ Firebase:", err);
-    }
-  }
-
-  // 2. Fallback nếu chưa có kết nối: Dùng localStorage
   const stored = localStorage.getItem(STORAGE_KEYS.SUBJECTS);
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
-      // Bỏ qua lỗi parse
+    } catch {
+      // Fall through
     }
   }
 
-  // 3. Fallback đọc từ file tĩnh JSON
   try {
-    const res = await fetch("/data/subjects.json");
+    const res = await fetch("/data/subjects.json", { cache: "no-store" });
     const data = await res.json();
     localStorage.setItem(STORAGE_KEYS.SUBJECTS, JSON.stringify(data));
     return data;
@@ -83,7 +114,7 @@ export function getSubjectsSync() {
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -98,11 +129,11 @@ export async function addSubject(subject) {
   const subjects = await getSubjects();
   subjects.push(subject);
   localStorage.setItem(STORAGE_KEYS.SUBJECTS, JSON.stringify(subjects));
+  localStorage.setItem(STORAGE_KEYS.QUESTIONS_PREFIX + subject.id, JSON.stringify([]));
 
   if (db) {
     try {
       await setDoc(doc(db, "subjects", subject.id), subject);
-      // Tạo sẵn document câu hỏi rỗng trên Firestore
       await setDoc(doc(db, "quiz_data", subject.id), { questions: [] });
     } catch (err) {
       console.error("Lỗi khi thêm môn học lên Firebase:", err);
@@ -149,56 +180,31 @@ export async function deleteSubject(id) {
 // ========== QUESTIONS ==========
 
 export async function getQuestions(subjectId) {
-  // 1. Ưu tiên đọc từ Firestore
-  if (db) {
-    try {
-      const snap = await getDoc(doc(db, "quiz_data", subjectId));
-      if (snap.exists()) {
-        const data = snap.data();
-        const questions = data.questions || [];
-        localStorage.setItem(
-          STORAGE_KEYS.QUESTIONS_PREFIX + subjectId,
-          JSON.stringify(questions),
-        );
-        return questions;
-      }
-    } catch (err) {
-      console.error(`Lỗi khi tải câu hỏi cho ${subjectId} từ Firebase:`, err);
-    }
-  }
+  await ensureStaticSynced();
 
-  // 2. Kiểm tra localStorage
   const storageKey = STORAGE_KEYS.QUESTIONS_PREFIX + subjectId;
   const stored = localStorage.getItem(storageKey);
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
+    } catch {
       // Fall through
     }
   }
 
-  // 3. Fallback đọc file tĩnh json
   const subjects = await getSubjects();
   const subject = subjects.find((s) => s.id === subjectId);
   const questionFile =
     subject?.questionFile || `/data/subjects/${subjectId}.json`;
 
   try {
-    const res = await fetch(questionFile);
+    const res = await fetch(questionFile, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       localStorage.setItem(storageKey, JSON.stringify(data));
-
-      // Tự động sao lưu lên Firestore nếu Firestore chưa có
-      if (db) {
-        setDoc(doc(db, "quiz_data", subjectId), { questions: data }).catch(
-          console.error,
-        );
-      }
       return data;
     }
-  } catch (err) {
+  } catch {
     console.warn(`Chưa có file câu hỏi tĩnh cho ${subjectId}`);
   }
 
@@ -211,7 +217,7 @@ export function getQuestionsSync(subjectId) {
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
+    } catch {
       return [];
     }
   }
