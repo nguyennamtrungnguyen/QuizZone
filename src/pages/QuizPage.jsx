@@ -395,31 +395,28 @@ export default function QuizPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setReviewFilter('all')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  reviewFilter === 'all'
-                    ? 'bg-sky-500 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${reviewFilter === 'all'
+                  ? 'bg-sky-500 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
               >
                 Tất cả ({questions.length})
               </button>
               <button
                 onClick={() => setReviewFilter('wrong')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  reviewFilter === 'wrong'
-                    ? 'bg-rose-500 text-white shadow-xs'
-                    : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${reviewFilter === 'wrong'
+                  ? 'bg-rose-500 text-white shadow-xs'
+                  : 'bg-rose-50 text-rose-600 hover:bg-rose-100'
+                  }`}
               >
                 Sai / Chưa làm ({wrongCount + unansweredCount})
               </button>
               <button
                 onClick={() => setReviewFilter('correct')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  reviewFilter === 'correct'
-                    ? 'bg-emerald-500 text-white shadow-xs'
-                    : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${reviewFilter === 'correct'
+                  ? 'bg-emerald-500 text-white shadow-xs'
+                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                  }`}
               >
                 Câu đúng ({correctCount})
               </button>
@@ -432,8 +429,8 @@ export default function QuizPage() {
               const borderClass = !ans
                 ? 'border-slate-200 bg-slate-50/40'
                 : isRight
-                ? 'border-emerald-200 bg-emerald-50/30'
-                : 'border-rose-200 bg-rose-50/30';
+                  ? 'border-emerald-200 bg-emerald-50/30'
+                  : 'border-rose-200 bg-rose-50/30';
 
               return (
                 <div key={idx} className={`p-4 sm:p-5 rounded-2xl border ${borderClass}`}>
@@ -533,11 +530,10 @@ export default function QuizPage() {
                 <button
                   key={opt}
                   onClick={() => handleChangeLimit(opt)}
-                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${
-                    String(questionLimit) === String(opt)
-                      ? 'bg-sky-500 text-white shadow-2xs'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer whitespace-nowrap ${String(questionLimit) === String(opt)
+                    ? 'bg-sky-500 text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                    }`}
                 >
                   {opt === 'all' ? `Tất cả (${allQuestions.length})` : `${opt} câu`}
                 </button>
@@ -547,11 +543,10 @@ export default function QuizPage() {
 
           <button
             onClick={handleToggleShuffle}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${
-              isShuffled
-                ? 'bg-violet-100 border-violet-300 text-violet-700'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-            }`}
+            className={`px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer whitespace-nowrap ${isShuffled
+              ? 'bg-violet-100 border-violet-300 text-violet-700'
+              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
             title="Trộn ngẫu nhiên thứ tự câu hỏi"
           >
             🔀 {isShuffled ? 'Đã trộn đề' : 'Trộn câu'}
@@ -627,11 +622,10 @@ export default function QuizPage() {
                     <button
                       key={opt}
                       onClick={() => handleChangeLimit(opt)}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                        String(questionLimit) === String(opt)
-                          ? 'bg-sky-500 border-sky-500 text-white shadow-xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50'
-                      }`}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${String(questionLimit) === String(opt)
+                        ? 'bg-sky-500 border-sky-500 text-white shadow-xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-sky-50'
+                        }`}
                     >
                       {opt === 'all' ? `Tất cả (${allQuestions.length})` : `${opt} câu`}
                     </button>
@@ -647,11 +641,10 @@ export default function QuizPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={handleToggleShuffle}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      isShuffled
-                        ? 'bg-violet-100 border-violet-300 text-violet-700'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${isShuffled
+                      ? 'bg-violet-100 border-violet-300 text-violet-700'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
                   >
                     <span>🔀</span>
                     <span>{isShuffled ? 'Đã trộn đề' : 'Trộn câu'}</span>
@@ -891,11 +884,10 @@ export default function QuizPage() {
                 </span>
                 {currentAnswer && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs ${
-                      currentAnswer.correct
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-rose-100 text-rose-700'
-                    }`}
+                    className={`px-2.5 py-1 rounded-full text-xs ${currentAnswer.correct
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-rose-100 text-rose-700'
+                      }`}
                   >
                     {currentAnswer.correct ? '✓ Đúng' : '✕ Sai'}
                   </span>
@@ -985,63 +977,7 @@ export default function QuizPage() {
           </div>
 
           {/* IMMEDIATE FEEDBACK & SCORE SNAPSHOT AFTER ANSWERING EACH QUESTION */}
-          {showAnswer && (
-            <div className="mt-5 animate-pop-in space-y-3">
-              <div
-                className={`p-3.5 sm:p-4 rounded-2xl border-2 ${
-                  currentAnswer.correct
-                    ? 'bg-emerald-50/90 border-emerald-300'
-                    : 'bg-rose-50/90 border-rose-300'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  {currentAnswer.correct ? (
-                    <div className="flex items-center gap-1.5 text-emerald-800 font-extrabold text-sm sm:text-base">
-                      <span className="text-lg">🎉</span>
-                      <span>Chính xác! +{pointsPerQuestion} điểm</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-rose-800 font-extrabold text-sm sm:text-base">
-                      <span className="text-lg">💡</span>
-                      <span>
-                        Chưa đúng! Đáp án là <strong className="underline">{question.answer}</strong>
-                      </span>
-                    </div>
-                  )}
 
-                  <span className="text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 border border-slate-200">
-                    ⏱️ Câu này: {currentAnswer.timeSpent}s
-                  </span>
-                </div>
-
-                {/* Instant Cumulative Summary Strip */}
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 border-t border-black/5 text-[11px] sm:text-xs font-bold">
-                  <span className="px-2 py-1 rounded-lg bg-white text-sky-700 border border-sky-200">
-                    🎯 Điểm: {formattedScore10}/10
-                  </span>
-                  <span className="px-2 py-1 rounded-lg bg-white text-emerald-700 border border-emerald-200">
-                    ✅ Đúng: {correctCount}
-                  </span>
-                  <span className="px-2 py-1 rounded-lg bg-white text-rose-700 border border-rose-200">
-                    ❌ Sai: {wrongCount}
-                  </span>
-                  <span className="px-2 py-1 rounded-lg bg-white text-amber-700 border border-amber-200">
-                    ⏳ {formatTime(elapsedSeconds)}
-                  </span>
-                </div>
-              </div>
-
-              {question.explanation && (
-                <div className="bg-gradient-to-r from-sky-50 to-cyan-50/70 border border-sky-200 p-3.5 sm:p-4 rounded-2xl">
-                  <p className="font-extrabold text-sky-700 text-xs sm:text-sm mb-1 flex items-center gap-1.5">
-                    <span>📘</span>
-                    <span>Giải thích chi tiết:</span>
-                  </p>
-                  <p className="text-slate-700 text-xs sm:text-sm leading-relaxed">{question.explanation}</p>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Navigation Footer */}
           <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2.5 sm:gap-3">
@@ -1063,11 +999,10 @@ export default function QuizPage() {
             ) : (
               <button
                 onClick={handleNext}
-                className={`flex-1 py-3 px-4 rounded-2xl font-extrabold text-sm sm:text-base transition cursor-pointer ${
-                  showAnswer
-                    ? 'text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-md shadow-sky-500/25'
-                    : 'text-sky-700 bg-sky-100 hover:bg-sky-200'
-                }`}
+                className={`flex-1 py-3 px-4 rounded-2xl font-extrabold text-sm sm:text-base transition cursor-pointer ${showAnswer
+                  ? 'text-white bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-md shadow-sky-500/25'
+                  : 'text-sky-700 bg-sky-100 hover:bg-sky-200'
+                  }`}
               >
                 {showAnswer ? 'Câu tiếp theo →' : 'Bỏ qua / Câu tiếp →'}
               </button>
