@@ -32,6 +32,31 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function LanguageToggle({ language, onChange }) {
+  return (
+    <div
+      role="group"
+      aria-label="Ngôn ngữ câu hỏi"
+      className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs shrink-0"
+    >
+      {['en', 'vi'].map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={language === option}
+          onClick={() => onChange(option)}
+          className={`min-w-9 rounded-lg px-2 py-1.5 text-xs font-extrabold transition cursor-pointer ${language === option
+            ? 'bg-sky-500 text-white shadow-2xs'
+            : 'text-slate-600 hover:bg-slate-100'
+            }`}
+        >
+          {option.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function QuizPage() {
   const { subjectId } = useParams();
   const [subjectName, setSubjectName] = useState('');
@@ -52,6 +77,15 @@ export default function QuizPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct'
   const [explanationOpen, setExplanationOpen] = useState(true);
+  const [contentLanguage, setContentLanguage] = useState(() =>
+    window.localStorage.getItem('quiz_language_oop-java') === 'vi' ? 'vi' : 'en'
+  );
+  const canToggleLanguage = subjectId === 'oop-java';
+  const isVietnamese = canToggleLanguage && contentLanguage === 'vi';
+
+  useEffect(() => {
+    window.localStorage.setItem('quiz_language_oop-java', contentLanguage);
+  }, [contentLanguage]);
 
   useEffect(() => {
     async function loadData() {
@@ -63,7 +97,49 @@ export default function QuizPage() {
           setSubjectName(subject.name);
         }
 
-        const data = await getQuestions(subjectId);
+        let data = await getQuestions(subjectId);
+        if (subjectId === 'oop-java') {
+          try {
+            const translationResponse = await fetch('/data/subjects/oop_java.vi.json', {
+              cache: 'no-store',
+            });
+            if (!translationResponse.ok) {
+              throw new Error(`Không thể đọc bản dịch tiếng Việt (${translationResponse.status})`);
+            }
+            const translations = await translationResponse.json();
+            const translationsById = new Map(translations.map((item) => [item.id, item]));
+            data = data.map((item) => {
+              const translation = translationsById.get(item.id);
+              return translation
+                ? {
+                  ...item,
+                  questionVi: translation.question,
+                  optionsVi: translation.options,
+                }
+                : item;
+            });
+          } catch (translationError) {
+            console.error('Failed to load Vietnamese OOP translations:', translationError);
+          }
+
+          try {
+            const explanationResponse = await fetch(
+              '/data/subjects/oop_java.explanation_en.json',
+              { cache: 'no-store' }
+            );
+            if (!explanationResponse.ok) {
+              throw new Error(`Không thể đọc giải thích tiếng Anh (${explanationResponse.status})`);
+            }
+            const explanations = await explanationResponse.json();
+            const explanationsById = new Map(explanations.map((item) => [item.id, item.explanation]));
+            data = data.map((item) => ({
+              ...item,
+              explanationEn: explanationsById.get(item.id) || item.explanation,
+            }));
+          } catch (explanationError) {
+            console.error('Failed to load English OOP explanations:', explanationError);
+          }
+        }
         setAllQuestions(data);
         setQuestions(data);
         questionStartRef.current = Date.now();
@@ -150,6 +226,17 @@ export default function QuizPage() {
 
   const question = questions[currentIndex];
   const currentAnswer = answers[currentIndex];
+  const localizedQuestion = (item) =>
+    isVietnamese ? item?.questionVi || item?.question : item?.question;
+  const localizedOptions = (item) =>
+    isVietnamese ? item?.optionsVi || item?.options || {} : item?.options || {};
+  const localizedExplanation = (item) =>
+    isVietnamese ? item?.explanation : item?.explanationEn || item?.explanation;
+  const displayedSubjectName = isVietnamese
+    ? subjectName
+    : canToggleLanguage
+      ? 'Object-Oriented Programming (OOP) in Java'
+      : subjectName;
   const showAnswer = Boolean(currentAnswer);
   const selected = currentAnswer?.selected || '';
 
@@ -311,6 +398,12 @@ export default function QuizPage() {
 
     return (
       <div className="max-w-4xl mx-auto px-4 py-6 sm:py-10 space-y-6 sm:space-y-8 animate-pop-in">
+        {canToggleLanguage && (
+          <div className="flex justify-end">
+            <LanguageToggle language={contentLanguage} onChange={setContentLanguage} />
+          </div>
+        )}
+
         {/* Main Score Card */}
         <div className="bg-white rounded-3xl border border-sky-100 shadow-xl shadow-sky-200/40 overflow-hidden">
           <div className="bg-gradient-to-r from-sky-500 via-teal-500 to-emerald-500 p-6 sm:p-8 text-center text-white relative overflow-hidden">
@@ -319,7 +412,7 @@ export default function QuizPage() {
 
             <div className="text-5xl mb-2">{badge.emoji}</div>
             <h1 className="text-2xl sm:text-3xl font-extrabold mb-1">Hoàn Thành Bài Ôn Tập!</h1>
-            <p className="text-white/90 font-medium text-base sm:text-lg">{subjectName}</p>
+            <p className="text-white/90 font-medium text-base sm:text-lg">{displayedSubjectName}</p>
           </div>
 
           <div className="p-5 sm:p-8">
@@ -397,7 +490,11 @@ export default function QuizPage() {
         {/* Review Detailed Answers */}
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-md p-4 sm:p-7">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-800">📖 Chi tiết đáp án từng câu</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-800">
+                {isVietnamese ? '📖 Chi tiết đáp án từng câu' : '📖 Answer review'}
+              </h2>
+            </div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setReviewFilter('all')}
@@ -432,6 +529,7 @@ export default function QuizPage() {
           <div className="space-y-4">
             {reviewList.map(({ q, idx, ans }) => {
               const isRight = ans?.correct;
+              const reviewOptions = localizedOptions(q);
               const borderClass = !ans
                 ? 'border-slate-200 bg-slate-50/40'
                 : isRight
@@ -463,12 +561,12 @@ export default function QuizPage() {
                   </div>
 
                   <QuestionContent
-                    text={q.question}
+                    text={localizedQuestion(q)}
                     className="font-bold text-slate-800 mb-3 text-sm sm:text-base"
                   />
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                    {Object.entries(q.options || {}).map(([k, v]) => {
+                    {Object.entries(reviewOptions).map(([k, v]) => {
                       const isCorrectOpt = k === q.answer;
                       const isUserWrongOpt = ans && ans.selected === k && !ans.correct;
                       let optStyle = 'bg-white border-slate-200 text-slate-600';
@@ -486,10 +584,12 @@ export default function QuizPage() {
                     })}
                   </div>
 
-                  {q.explanation && q.explanation.trim() && (
+                  {localizedExplanation(q) && localizedExplanation(q).trim() && (
                     <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/90 to-cyan-50/40 border border-sky-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                      <span className="font-extrabold text-sky-700">💡 Giải thích: </span>
-                      {renderInlineCode(q.explanation.trim())}
+                      <span className="font-extrabold text-sky-700">
+                        {isVietnamese ? '💡 Giải thích: ' : '💡 Explanation: '}
+                      </span>
+                      {renderInlineCode(localizedExplanation(q).trim())}
                     </div>
                   )}
                 </div>
@@ -522,7 +622,7 @@ export default function QuizPage() {
 
           <div className="min-w-0 flex-1">
             <h1 className="text-sm sm:text-lg font-extrabold text-slate-800 truncate">
-              {subjectName}
+              {displayedSubjectName}
             </h1>
             <p className="text-[11px] sm:text-xs text-slate-500 truncate">
               Mỗi câu đúng: <strong className="text-sky-600">+{pointsPerQuestion}đ</strong> (Thang 10)
@@ -569,6 +669,10 @@ export default function QuizPage() {
           </button>
         </div>
 
+        {canToggleLanguage && (
+          <LanguageToggle language={contentLanguage} onChange={setContentLanguage} />
+        )}
+
         {/* Mobile/Tablet Hamburger Button (3 gạch) */}
         <button
           onClick={() => setMobileMenuOpen(true)}
@@ -608,7 +712,7 @@ export default function QuizPage() {
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-sky-50 to-teal-50/60">
               <div className="min-w-0 pr-2">
                 <h2 className="font-extrabold text-slate-800 text-base truncate">⚙️ Menu bài làm</h2>
-                <p className="text-xs text-slate-500 truncate">{subjectName}</p>
+                <p className="text-xs text-slate-500 truncate">{displayedSubjectName}</p>
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -925,13 +1029,13 @@ export default function QuizPage() {
 
           {/* Question Text */}
           <QuestionContent
-            text={question.question}
+            text={localizedQuestion(question)}
             className="text-base sm:text-xl font-extrabold text-slate-800 leading-relaxed mb-4 sm:mb-6"
           />
 
           {/* Answer Options */}
           <div className="space-y-2.5 sm:space-y-3">
-            {Object.entries(question.options || {}).map(([key, value]) => {
+            {Object.entries(localizedOptions(question)).map(([key, value]) => {
               const isCorrectOption = key === question.answer;
               const isSelectedOption = key === selected;
 
@@ -1000,7 +1104,7 @@ export default function QuizPage() {
                     💡
                   </span>
                   <span className="font-extrabold text-sky-800 text-xs sm:text-sm">
-                    Giải thích đáp án
+                    {isVietnamese ? 'Giải thích đáp án' : 'Answer explanation'}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                     Đáp án đúng: {question.answer}
@@ -1019,25 +1123,25 @@ export default function QuizPage() {
 
               {explanationOpen && (
                 <div className="px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-1 border-t border-sky-100/80 space-y-2">
-                  {!currentAnswer?.correct && question.options?.[question.answer] && (
+                  {!currentAnswer?.correct && localizedOptions(question)?.[question.answer] && (
                     <div className="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs sm:text-sm text-emerald-900">
                       <span className="font-extrabold text-emerald-700">
-                        ✓ Đáp án {question.answer}:{' '}
+                        ✓ {isVietnamese ? 'Đáp án' : 'Correct answer'} {question.answer}:{' '}
                       </span>
-                      <span className="font-medium">{question.options[question.answer]}</span>
+                      <span className="font-medium">{localizedOptions(question)[question.answer]}</span>
                     </div>
                   )}
 
-                  {question.explanation && question.explanation.trim() ? (
+                  {localizedExplanation(question) && localizedExplanation(question).trim() ? (
                     <div className="text-slate-700 text-xs sm:text-sm leading-relaxed whitespace-pre-line pt-0.5">
-                      {renderInlineCode(question.explanation.trim())}
+                      {renderInlineCode(localizedExplanation(question).trim())}
                     </div>
                   ) : (
                     <p className="text-slate-500 italic text-xs sm:text-sm pt-0.5">
-                      {currentAnswer?.correct && question.options?.[question.answer] ? (
+                      {currentAnswer?.correct && localizedOptions(question)?.[question.answer] ? (
                         <>
                           <span className="not-italic font-semibold text-slate-700">
-                            Đáp án {question.answer}: {question.options[question.answer]}.
+                            {isVietnamese ? 'Đáp án' : 'Correct answer'} {question.answer}: {localizedOptions(question)[question.answer]}.
                           </span>{' '}
                           (Chưa có ghi chú giải thích mở rộng cho câu hỏi này)
                         </>
