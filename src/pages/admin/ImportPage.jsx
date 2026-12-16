@@ -178,15 +178,25 @@ export default function ImportPage() {
           {/* Preview */}
           {parsedData && validationResult?.valid && (
             <div className="bg-white rounded-xl shadow p-5">
-              <h2 className="text-lg font-semibold text-gray-800 mb-3">
-                4. Preview ({parsedData.length} câu hỏi)
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="text-lg font-semibold text-gray-800">
+                  4. Preview ({parsedData.length} câu hỏi)
+                </h2>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+                  💡 {parsedData.filter((q) => q.explanation && String(q.explanation).trim()).length}/{parsedData.length} câu có giải thích
+                </span>
+              </div>
               <div className="max-h-80 overflow-y-auto space-y-2">
                 {parsedData.slice(0, 20).map((q, i) => (
-                  <div key={i} className="bg-gray-50 rounded-lg p-3 text-sm">
-                    <p className="text-gray-400">Câu {i + 1}</p>
+                  <div key={i} className="bg-gray-50 rounded-lg p-3 text-sm space-y-1">
+                    <p className="text-gray-400 text-xs">Câu {i + 1}</p>
                     <p className="font-medium text-gray-800">{q.question}</p>
-                    <p className="text-green-600">Đáp án: {q.answer}</p>
+                    <p className="text-green-600 font-medium">Đáp án: {q.answer}</p>
+                    {q.explanation && String(q.explanation).trim() && (
+                      <p className="text-sky-700 bg-sky-50 border border-sky-100 rounded-lg px-2.5 py-1.5 text-xs">
+                        <span className="font-semibold">💡 Giải thích:</span> {String(q.explanation).trim()}
+                      </p>
+                    )}
                   </div>
                 ))}
                 {parsedData.length > 20 && (

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getSubjects, getQuestions } from '../utils/dataManager';
+import QuestionContent, { renderInlineCode } from '../components/QuestionContent';
 
 function formatTime(totalSeconds) {
   const hrs = Math.floor(totalSeconds / 3600);
@@ -50,6 +51,7 @@ export default function QuizPage() {
   const [isShuffled, setIsShuffled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct'
+  const [explanationOpen, setExplanationOpen] = useState(true);
 
   useEffect(() => {
     async function loadData() {
@@ -115,6 +117,7 @@ export default function QuizPage() {
     setElapsedSeconds(0);
     setFinished(false);
     setReviewFilter('all');
+    setExplanationOpen(true);
     setMobileMenuOpen(false);
     questionStartRef.current = Date.now();
   }, []);
@@ -175,6 +178,7 @@ export default function QuizPage() {
         Number(((Date.now() - questionStartRef.current) / 1000).toFixed(1))
       );
 
+      setExplanationOpen(true);
       setAnswers((prev) => ({
         ...prev,
         [currentIndex]: {
@@ -188,6 +192,7 @@ export default function QuizPage() {
   );
 
   const handleNext = useCallback(() => {
+    setExplanationOpen(true);
     if (currentIndex >= questions.length - 1) {
       setFinished(true);
     } else {
@@ -197,6 +202,7 @@ export default function QuizPage() {
 
   const handlePrev = useCallback(() => {
     if (currentIndex > 0) {
+      setExplanationOpen(true);
       setCurrentIndex((prev) => prev - 1);
     }
   }, [currentIndex]);
@@ -456,7 +462,10 @@ export default function QuizPage() {
                     </div>
                   </div>
 
-                  <p className="font-bold text-slate-800 mb-3 text-sm sm:text-base">{q.question}</p>
+                  <QuestionContent
+                    text={q.question}
+                    className="font-bold text-slate-800 mb-3 text-sm sm:text-base"
+                  />
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                     {Object.entries(q.options || {}).map(([k, v]) => {
@@ -471,16 +480,16 @@ export default function QuizPage() {
                       return (
                         <div key={k} className={`px-3 py-2 rounded-xl border ${optStyle}`}>
                           <span className="font-bold mr-1.5">{k}.</span>
-                          {v}
+                          {renderInlineCode(v)}
                         </div>
                       );
                     })}
                   </div>
 
-                  {q.explanation && (
-                    <div className="mt-3 p-3 rounded-xl bg-sky-50 border border-sky-200/80 text-xs sm:text-sm text-slate-700">
-                      <span className="font-bold text-sky-700">💡 Giải thích: </span>
-                      {q.explanation}
+                  {q.explanation && q.explanation.trim() && (
+                    <div className="mt-3 p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/90 to-cyan-50/40 border border-sky-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                      <span className="font-extrabold text-sky-700">💡 Giải thích: </span>
+                      {renderInlineCode(q.explanation.trim())}
                     </div>
                   )}
                 </div>
@@ -709,6 +718,7 @@ export default function QuizPage() {
                       <button
                         key={idx}
                         onClick={() => {
+                          setExplanationOpen(true);
                           setCurrentIndex(idx);
                           setMobileMenuOpen(false);
                         }}
@@ -914,9 +924,10 @@ export default function QuizPage() {
           </div>
 
           {/* Question Text */}
-          <h2 className="text-base sm:text-xl font-extrabold text-slate-800 leading-relaxed mb-4 sm:mb-6">
-            {question.question}
-          </h2>
+          <QuestionContent
+            text={question.question}
+            className="text-base sm:text-xl font-extrabold text-slate-800 leading-relaxed mb-4 sm:mb-6"
+          />
 
           {/* Answer Options */}
           <div className="space-y-2.5 sm:space-y-3">
@@ -968,7 +979,7 @@ export default function QuizPage() {
                     {key}
                   </span>
                   <span className="font-medium text-sm sm:text-base leading-snug flex-1">
-                    {value}
+                    {renderInlineCode(value)}
                   </span>
                   {statusTag}
                 </button>
@@ -976,7 +987,69 @@ export default function QuizPage() {
             })}
           </div>
 
-          {/* IMMEDIATE FEEDBACK & SCORE SNAPSHOT AFTER ANSWERING EACH QUESTION */}
+          {/* EXPLANATION SECTION BELOW OPTIONS (Auto-shows after answering, collapsible) */}
+          {showAnswer && (
+            <div className="mt-4 sm:mt-5 animate-pop-in rounded-2xl border border-sky-200/90 bg-gradient-to-br from-sky-50/90 via-cyan-50/40 to-white shadow-2xs overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setExplanationOpen((prev) => !prev)}
+                className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 text-left hover:bg-sky-100/40 transition cursor-pointer"
+              >
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-xl bg-sky-500/15 text-sky-700 flex items-center justify-center text-sm shrink-0">
+                    💡
+                  </span>
+                  <span className="font-extrabold text-sky-800 text-xs sm:text-sm">
+                    Giải thích đáp án
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    Đáp án đúng: {question.answer}
+                  </span>
+                  {currentAnswer?.timeSpent && (
+                    <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-500 border border-slate-200">
+                      ⏱️ {currentAnswer.timeSpent}s
+                    </span>
+                  )}
+                </div>
+
+                <span className="shrink-0 text-[11px] sm:text-xs font-bold text-sky-700 bg-white/90 px-2.5 py-1 rounded-lg border border-sky-200/80">
+                  {explanationOpen ? 'Thu gọn ▲' : 'Mở rộng ▼'}
+                </span>
+              </button>
+
+              {explanationOpen && (
+                <div className="px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-1 border-t border-sky-100/80 space-y-2">
+                  {!currentAnswer?.correct && question.options?.[question.answer] && (
+                    <div className="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs sm:text-sm text-emerald-900">
+                      <span className="font-extrabold text-emerald-700">
+                        ✓ Đáp án {question.answer}:{' '}
+                      </span>
+                      <span className="font-medium">{question.options[question.answer]}</span>
+                    </div>
+                  )}
+
+                  {question.explanation && question.explanation.trim() ? (
+                    <div className="text-slate-700 text-xs sm:text-sm leading-relaxed whitespace-pre-line pt-0.5">
+                      {renderInlineCode(question.explanation.trim())}
+                    </div>
+                  ) : (
+                    <p className="text-slate-500 italic text-xs sm:text-sm pt-0.5">
+                      {currentAnswer?.correct && question.options?.[question.answer] ? (
+                        <>
+                          <span className="not-italic font-semibold text-slate-700">
+                            Đáp án {question.answer}: {question.options[question.answer]}.
+                          </span>{' '}
+                          (Chưa có ghi chú giải thích mở rộng cho câu hỏi này)
+                        </>
+                      ) : (
+                        'Chưa có lời giải thích chi tiết trong dữ liệu cho câu hỏi này.'
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
 
           {/* Navigation Footer */}
@@ -1055,7 +1128,10 @@ export default function QuizPage() {
               return (
                 <button
                   key={idx}
-                  onClick={() => setCurrentIndex(idx)}
+                  onClick={() => {
+                    setExplanationOpen(true);
+                    setCurrentIndex(idx);
+                  }}
                   className={`h-9 rounded-xl text-xs font-bold transition cursor-pointer ${btnStyle}`}
                 >
                   {idx + 1}
